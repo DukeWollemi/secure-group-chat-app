@@ -21,27 +21,60 @@ public class ClientHandler implements MessageListener, Runnable {
        try {
            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
            out = new PrintWriter(socket.getOutputStream(), true);
+
+           promptForName();
+           if (username != null) {
+               readLoop();
+           }
+
        } catch (IOException e) {
            e.printStackTrace();
+       } finally {
+           disconnect();
        }
     }
 
+    // synchronized: out.println(message)
     @Override
     public void onMessageReceived(String sender, String message) {
+        synchronized (out) {
+            out.println(sender + ": " + message);
+        }
     }
 
-    private void promptForName() {
+    // sends "Enter your name:", read line, validates, retry
+    private void promptForName() throws IOException {
+        while (true) {
+            out.println("Enter your name: ");
+            String input = in.readLine();
 
+            if (input == null || input.isEmpty()) {
+                continue;
+            }
+            username = input;
+            break;
+        }
     }
 
-    private void readLoop() {
-
+    // while ((line = in.readLine()) != null): handleLine(line)
+    private void readLoop() throws IOException {
+       String line;
+       while ((line = in.readLine()) != null) {
+           handleLine(line);
+       }
     }
 
+    // "/quit" or other command -> handle; else room.broadcast(username, line)
     private void handleLine(String line) {
+
     }
 
+    // room.leave(username), broadcast "X left", close socket (in finally)
     private void disconnect() {
-
+        try {
+            socket.close();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }
