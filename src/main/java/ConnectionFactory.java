@@ -4,7 +4,6 @@ import java.net.ServerSocket;
 import java.net.Socket;
 
 public interface ConnectionFactory {
-    ServerSocket createServerSocket(int port, boolean useSSL);
-
-    Socket createSocket(String host, int port, boolean useSSL);
+    ServerSocket createServerSocket(int port);
+    Socket createSocket(String host, int port);
 }
