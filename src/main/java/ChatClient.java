@@ -1,0 +1,84 @@
+package main.java;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.ServerSocket;
+import java.net.Socket;
+
+public class ChatClient {
+    private final String host;
+    private final int port;
+    private final ConnectionFactory factory;
+    private Socket socket;
+    private BufferedReader in;
+    private PrintWriter out;
+    private volatile boolean running;
+
+    ChatClient(String host, int port, ConnectionFactory factory) {
+        this.host = host;
+        this.port = port;
+        this.factory = factory;
+    }
+
+    // connect, start receiver thread, then run sendLoop() on the main thread
+    void start() {
+        try {
+            connect();
+            running = true;
+            new Thread(this::sendLoop).start();
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            close();
+        }
+    }
+
+    private void connect() throws IOException {
+        socket = factory.createSocket(host, port);
+        in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        out = new PrintWriter(socket.getOutputStream(), true);
+    }
+
+    private void sendLoop() {
+        try {
+            String line;
+            while (running && (line = in.readLine()) != null) {
+                System.out.println(line);
+
+                if (line.equals("exit")) {
+                    running = false;
+                    break;
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void receiveLoop() {
+        try {
+            String line;
+            while (running && (line = in.readLine()) != null) {
+                System.out.println(line);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            if (running) {
+                System.out.println("Connection closed");
+                running = false;
+            }
+        }
+    }
+
+    private void close() {
+        running = false;
+        try {
+            socket.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}
