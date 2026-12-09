@@ -5,15 +5,18 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.nio.channels.Channel;
 
 public class ClientHandler implements MessageListener, Runnable {
-    private Socket socket;
+    private final Socket socket;
     private BufferedReader in;
     private PrintWriter out;
     private String username;
+    private ChatRoom chatRoom;
 
-    ClientHandler(Socket socket) {
+    ClientHandler(Socket socket, ChatRoom chatRoom) {
         this.socket = socket;
+        this.chatRoom = chatRoom;
     }
 
     @Override
