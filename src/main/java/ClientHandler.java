@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
-import java.nio.channels.Channel;
 
 public class ClientHandler implements MessageListener, Runnable {
     private final Socket socket;
