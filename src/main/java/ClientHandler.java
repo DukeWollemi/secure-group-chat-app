@@ -26,6 +26,7 @@ public class ClientHandler implements MessageListener, Runnable {
 
            promptForName();
            if (username != null) {
+               chatRoom.join(this, username);
                readLoop();
            }
 

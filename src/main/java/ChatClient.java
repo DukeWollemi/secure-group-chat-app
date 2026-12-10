@@ -47,7 +47,7 @@ public class ChatClient {
             while (running && (line = in.readLine()) != null) {
                 System.out.println(line);
 
-                if (line.equals("/exit")) {
+                if (line.equals("/quit")) {
                     running = false;
                     break;
                 }
