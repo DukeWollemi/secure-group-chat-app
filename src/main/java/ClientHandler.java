@@ -33,7 +33,11 @@ public class ClientHandler implements MessageListener, Runnable {
        } catch (IOException e) {
            e.printStackTrace();
        } finally {
-           disconnect();
+           try {
+               disconnect();
+           } catch (IOException e) {
+               throw new RuntimeException(e);
+           }
        }
     }
 
@@ -48,7 +52,7 @@ public class ClientHandler implements MessageListener, Runnable {
     // sends "Enter your name:", read line, validates, retry
     private void promptForName() throws IOException {
         while (true) {
-            out.println("Enter your name: ");
+            out.print("Enter your name: ");
             String input = in.readLine();
 
             if (input == null || input.isEmpty()) {
@@ -63,21 +67,34 @@ public class ClientHandler implements MessageListener, Runnable {
     private void readLoop() throws IOException {
        String line;
        while ((line = in.readLine()) != null) {
-           handleLine(line);
+           if(line.equals("/quit")) {
+               break;
+           } else {
+               chatRoom.broadcast(username, line);
+           }
        }
     }
 
     // "/quit" or other command -> handle; else room.broadcast(username, line)
-    private void handleLine(String line) {
-
-    }
+    /*private void handleLine(String line) {
+        if (line.equals("/quit")) {
+            disconnect();
+        } else {
+            chatRoom.broadcast(username, line);
+        }
+    }*/
 
     // room.leave(username), broadcast "X left", close socket (in finally)
-    private void disconnect() {
+    private void disconnect() throws IOException {
+        if (username != null) {
+            chatRoom.leave(this, username);
+        }
         try {
-            socket.close();
+            if (socket != null && !socket.isClosed()) {
+                socket.close();
+            }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            e.printStackTrace();
         }
     }
 }
