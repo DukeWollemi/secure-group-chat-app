@@ -63,4 +63,11 @@ public class ChatServer {
         executor.shutdown();
         System.out.println("Chat Server has Stopped.");
     }
+
+    public static void main(String[] args){
+        int port = 8080;
+        ConnectionFactory factory = new PlainConnectionFactory();
+        ChatServer server = new ChatServer(factory);
+        server.start(port);
+    }
 }
