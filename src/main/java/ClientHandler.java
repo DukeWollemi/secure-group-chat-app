@@ -29,7 +29,6 @@ public class ClientHandler implements MessageListener, Runnable {
                chatRoom.join(this, username);
                readLoop();
            }
-
        } catch (IOException e) {
            e.printStackTrace();
        } finally {
@@ -52,7 +51,7 @@ public class ClientHandler implements MessageListener, Runnable {
     // sends "Enter your name:", read line, validates, retry
     private void promptForName() throws IOException {
         while (true) {
-            out.print("Enter your name: ");
+            out.println("Enter your name: ");
             String input = in.readLine();
 
             if (input == null || input.isEmpty()) {
