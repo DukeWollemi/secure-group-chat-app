@@ -27,7 +27,11 @@ public class ChatClient {
         try {
             connect();
             running = true;
-            new Thread(this::sendLoop).start();
+
+            Thread receiverThread = new Thread(this::receiveLoop);
+            receiverThread.start();
+
+            sendLoop();
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
@@ -42,12 +46,13 @@ public class ChatClient {
     }
 
     private void sendLoop() {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
         try {
             String line;
-            while (running && (line = in.readLine()) != null) {
-                System.out.println(line);
+            while (running && (line = reader.readLine()) != null) {
+                out.println(line);
 
-                if (line.equals("/quit")) {
+                if (line.equalsIgnoreCase("/quit")) {
                     running = false;
                     break;
                 }
@@ -61,7 +66,8 @@ public class ChatClient {
         try {
             String line;
             while (running && (line = in.readLine()) != null) {
-                System.out.println(line);
+                System.out.print(line);
+                System.out.flush();
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -80,5 +86,13 @@ public class ChatClient {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    public static void main(String[] args){
+        String host = "localhost";
+        int port = 8080;
+        ConnectionFactory factory = new PlainConnectionFactory();
+        ChatClient client = new ChatClient(host, port, factory);
+        client.start();
     }
 }
