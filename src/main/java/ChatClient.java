@@ -33,7 +33,7 @@ public class ChatClient {
 
             sendLoop();
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Connection error: " + e.getMessage());
         } finally {
             close();
         }
@@ -58,7 +58,7 @@ public class ChatClient {
                 }
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Error reading console input: " + e.getMessage());
         }
     }
 
@@ -66,14 +66,16 @@ public class ChatClient {
         try {
             String line;
             while (running && (line = in.readLine()) != null) {
-                System.out.print(line);
+                System.out.println(line);
                 System.out.flush();
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            if (running) {
+                System.err.println("Disconnected from server.");
+            }
         } finally {
             if (running) {
-                System.out.println("Connection closed");
+                System.out.println("Server closed the connection.");
                 running = false;
             }
         }
