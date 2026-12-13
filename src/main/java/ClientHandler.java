@@ -13,7 +13,7 @@ public class ClientHandler implements MessageListener, Runnable {
     private String username;
     private ChatRoom chatRoom;
 
-    ClientHandler(Socket socket, ChatRoom chatRoom) {
+    public ClientHandler(Socket socket, ChatRoom chatRoom) {
         this.socket = socket;
         this.chatRoom = chatRoom;
     }
