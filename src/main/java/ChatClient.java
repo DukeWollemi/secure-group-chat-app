@@ -27,9 +27,13 @@ public class ChatClient {
         try {
             connect();
             running = true;
-            new Thread(this::sendLoop).start();
+
+            Thread receiverThread = new Thread(this::receiveLoop);
+            receiverThread.start();
+
+            sendLoop();
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Connection error: " + e.getMessage());
         } finally {
             close();
         }
@@ -42,18 +46,19 @@ public class ChatClient {
     }
 
     private void sendLoop() {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
         try {
             String line;
-            while (running && (line = in.readLine()) != null) {
-                System.out.println(line);
+            while (running && (line = reader.readLine()) != null) {
+                out.println(line);
 
-                if (line.equals("exit")) {
+                if (line.equalsIgnoreCase("/quit")) {
                     running = false;
                     break;
                 }
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Error reading console input: " + e.getMessage());
         }
     }
 
@@ -62,12 +67,15 @@ public class ChatClient {
             String line;
             while (running && (line = in.readLine()) != null) {
                 System.out.println(line);
+                System.out.flush();
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            if (running) {
+                System.err.println("Disconnected from server.");
+            }
         } finally {
             if (running) {
-                System.out.println("Connection closed");
+                System.out.println("Server closed the connection.");
                 running = false;
             }
         }
@@ -80,5 +88,13 @@ public class ChatClient {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    public static void main(String[] args){
+        String host = "localhost";
+        int port = 8080;
+        ConnectionFactory factory = new PlainConnectionFactory();
+        ChatClient client = new ChatClient(host, port, factory);
+        client.start();
     }
 }
