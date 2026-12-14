@@ -2,6 +2,7 @@ package main.java.tests;
 
 import main.java.ChatRoom;
 import main.java.ClientHandler;
+import main.java.CommandRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ class ClientHandlerTest {
     private ServerSocket serverSocket;
     private ChatRoom chatRoom;
     private ExecutorService serverExecutor;
+    private CommandRegistry commandRegistry;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -37,7 +39,7 @@ class ClientHandlerTest {
             try {
                 while (!serverSocket.isClosed()) {
                     Socket client = serverSocket.accept();
-                    //serverExecutor.submit(new ClientHandler(client, chatRoom));
+                    serverExecutor.submit(new ClientHandler(client, chatRoom, commandRegistry));
                 }
             } catch (IOException ignored) {
                 // Expected when serverSocket closes in tearDown
