@@ -4,14 +4,14 @@ package main.java;
 public class Main {
     public static void main(String[] args) {
         ConnectionFactory factory = new PlainConnectionFactory();
+        CommandRegistry commandRegistry = new CommandRegistry();
+        commandRegistry.registerCommand("help", new HelpCommand());
+        commandRegistry.registerCommand("quit", new QuitCommand());
+
         int port = 8080;
         String host = "localhost";
 
-        ChatServer server = new ChatServer(factory);
+        ChatServer server = new ChatServer(factory, commandRegistry);
         server.start(port);
-
-        ChatClient client = new ChatClient("host", port, factory);
-
-        client.start();
     }
 }

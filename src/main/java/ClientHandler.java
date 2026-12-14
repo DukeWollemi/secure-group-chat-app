@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.util.Arrays;
 
 public class ClientHandler implements MessageListener, Runnable {
     private final Socket socket;
@@ -12,10 +13,13 @@ public class ClientHandler implements MessageListener, Runnable {
     private PrintWriter out;
     private String username;
     private ChatRoom chatRoom;
+    private CommandRegistry commandRegistry;
+    private volatile boolean running = true;
 
-    public ClientHandler(Socket socket, ChatRoom chatRoom) {
+    public ClientHandler(Socket socket, ChatRoom chatRoom, CommandRegistry commandRegistry) {
         this.socket = socket;
         this.chatRoom = chatRoom;
+        this.commandRegistry = commandRegistry;
     }
 
     @Override
@@ -65,9 +69,12 @@ public class ClientHandler implements MessageListener, Runnable {
     // while ((line = in.readLine()) != null): handleLine(line)
     private void readLoop() throws IOException {
        String line;
-       while ((line = in.readLine()) != null) {
-           if(line.equals("/quit")) {
-               break;
+       while (running && (line = in.readLine()) != null) {
+           if(line.startsWith("/")) {
+              String[] p = line.substring(1).trim().split("\\s+");
+              String name = p.length > 0 ? p[0] : "";
+              String[] args = Arrays.copyOfRange(p, 1, p.length);
+              commandRegistry.executeCommand(name, this, args);
            } else {
                chatRoom.broadcast(username, line);
            }
@@ -83,8 +90,12 @@ public class ClientHandler implements MessageListener, Runnable {
         }
     }*/
 
+    public void stop() {
+        running = false;
+    }
+
     // room.leave(username), broadcast "X left", close socket (in finally)
-    private void disconnect() throws IOException {
+    public void disconnect() throws IOException {
         if (username != null) {
             chatRoom.leave(this, username);
         }

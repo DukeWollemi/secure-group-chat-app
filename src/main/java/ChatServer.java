@@ -14,12 +14,14 @@ public class ChatServer {
     private ServerSocket serverSocket;
     //volatile shows changes made on the variable
     private volatile boolean running;
+    private final CommandRegistry commandRegistry;
 
     //building the constructor for the class
-    public ChatServer(ConnectionFactory factory){
+    public ChatServer(ConnectionFactory factory, CommandRegistry commandRegistry){
         this.factory = factory;
         this.chatroom = new ChatRoom();
         this.executor = Executors.newCachedThreadPool();
+        this.commandRegistry = commandRegistry;
     }
 
     //The server starts and accepts the connections
@@ -36,7 +38,7 @@ public class ChatServer {
                 System.out.println("New user is connected: " + clientSocket.getInetAddress());
                 
                 //ClientHandler needs a chatroom, so that it can connect the client to the chatroom
-                ClientHandler handler = new ClientHandler(clientSocket, chatroom);
+                ClientHandler handler = new ClientHandler(clientSocket, chatroom, commandRegistry);
 
                 executor.submit(handler);
             }
@@ -62,12 +64,5 @@ public class ChatServer {
 
         executor.shutdown();
         System.out.println("Chat Server has Stopped.");
-    }
-
-    public static void main(String[] args){
-        int port = 8080;
-        ConnectionFactory factory = new PlainConnectionFactory();
-        ChatServer server = new ChatServer(factory);
-        server.start(port);
     }
 }
