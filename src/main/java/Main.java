@@ -1,5 +1,7 @@
 package main.java;
 
+import java.util.Arrays;
+
 // The chat app main entry point.
 public class Main {
     public static void main(String[] args) {
@@ -8,10 +10,10 @@ public class Main {
         commandRegistry.registerCommand("help", new HelpCommand());
         commandRegistry.registerCommand("quit", new QuitCommand());
 
-        int port = 8080;
-        String host = "localhost";
+        String host = args.length > 0 ? args[0] : "localhost";
+        int port = args.length > 1 ? Integer.parseInt(args[1]) : 8080;
 
         ChatServer server = new ChatServer(factory, commandRegistry);
-        server.start(port);
+        server.start(host, port);
     }
 }

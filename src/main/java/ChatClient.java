@@ -84,7 +84,9 @@ public class ChatClient {
     private void close() {
         running = false;
         try {
-            socket.close();
+            if (socket != null && !socket.isClosed()) {
+                socket.close();
+            }
         } catch (IOException e) {
             e.printStackTrace();
         }

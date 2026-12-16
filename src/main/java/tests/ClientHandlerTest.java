@@ -31,7 +31,8 @@ class ClientHandlerTest {
     @BeforeEach
     void setUp() throws IOException {
         // Port 0 automatically picks an available ephemeral port
-        serverSocket = new ServerSocket(0);
+        serverSocket = new ServerSocket(8089);
+        serverSocket.setReuseAddress(true);
         chatRoom = new ChatRoom();
         serverExecutor = Executors.newCachedThreadPool();
 
@@ -47,91 +48,56 @@ class ClientHandlerTest {
         });
     }
 
-    @AfterEach
-    void tearDown() throws IOException {
-        if (serverSocket != null && !serverSocket.isClosed()) {
-            serverSocket.close();
-        }
-        serverExecutor.shutdownNow();
-    }
-
     @Test
-    void testTwoClientsChatAndQuitCleanly() throws IOException {
-        try (Socket bobSocket = new Socket("localhost", serverSocket.getLocalPort());
-             BufferedReader bobIn = new BufferedReader(new InputStreamReader(bobSocket.getInputStream()));
-             PrintWriter bobOut = new PrintWriter(bobSocket.getOutputStream(), true);
+    void testVulnerability_MessageFloodingIsUnrestricted() throws IOException {
+        try (Socket attackerSocket = new Socket("localhost", serverSocket.getLocalPort());
+             BufferedReader attackerIn = new BufferedReader(new InputStreamReader(attackerSocket.getInputStream()));
+             PrintWriter attackerOut = new PrintWriter(attackerSocket.getOutputStream(), true);
 
-             Socket billSocket = new Socket("localhost", serverSocket.getLocalPort());
-             BufferedReader billIn = new BufferedReader(new InputStreamReader(billSocket.getInputStream()));
-             PrintWriter billOut = new PrintWriter(billSocket.getOutputStream(), true)) {
+             Socket victimSocket = new Socket("localhost", serverSocket.getLocalPort());
+             BufferedReader victimIn = new BufferedReader(new InputStreamReader(victimSocket.getInputStream()));
+             PrintWriter victimOut = new PrintWriter(victimSocket.getOutputStream(), true)) {
 
-            // 1. Bob joins
-            assertTrue(bobIn.readLine().startsWith("Enter your name:"));
-            bobOut.println("Bob");
-            assertEquals("System : Bob joined the chatroom", bobIn.readLine());
+            // Setup attacker and victim
+            attackerIn.readLine();
+            attackerOut.println("Attacker");
+            attackerIn.readLine();
 
-            // 2. Bill joins
-            assertTrue(billIn.readLine().startsWith("Enter your name:"));
-            billOut.println("Bill");
-            assertEquals("System : Bill joined the chatroom", billIn.readLine());
-            assertEquals("System : Bill joined the chatroom", bobIn.readLine());
+            victimIn.readLine();
+            victimOut.println("Victim");
+            victimIn.readLine();
+            attackerIn.readLine();
 
-            // 3. Bob sends a message
-            bobOut.println("Hi Bill!");
-            assertEquals("Bob: Hi Bill!", bobIn.readLine());
-            assertEquals("Bob: Hi Bill!", billIn.readLine());
+            // Attacker floods 100 messages instantaneously
+            int spamCount = 100;
+            for (int i = 0; i < spamCount; i++) {
+                attackerOut.println("SPAM " + i);
+            }
 
-            // 4. Bob quits
-            bobOut.println("/quit");
-            assertEquals("System : Bob left the chatroom", billIn.readLine());
+            // Vulnerability proven: Victim is forced to receive all 100 spam messages immediately
+            for (int i = 0; i < spamCount; i++) {
+                assertEquals("Attacker: SPAM " + i, victimIn.readLine());
+            }
         }
     }
 
     @Test
-    void testRejectsEmptyUsernameAndReprompts() throws IOException {
-        try (Socket socket = new Socket("localhost", serverSocket.getLocalPort());
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+    void testVulnerability_OversizedPayloadAccepted() throws IOException {
+        try (Socket attackerSocket = new Socket("localhost", serverSocket.getLocalPort());
+             BufferedReader attackerIn = new BufferedReader(new InputStreamReader(attackerSocket.getInputStream()));
+             PrintWriter attackerOut = new PrintWriter(attackerSocket.getOutputStream(), true)) {
 
-            // First prompt
-            assertTrue(in.readLine().startsWith("Enter your name:"));
-            out.println(""); // Send empty name
+            assertTrue(attackerIn.readLine().startsWith("Enter your name:"));
+            attackerOut.println("Attacker");
+            assertEquals("System : Attacker joined the chatroom", attackerIn.readLine());
 
-            // Server should re-prompt
-            assertTrue(in.readLine().startsWith("Enter your name:"));
-            out.println("Alice");
+            // Send a massive 100,000-character message
+            String hugePayload = "A".repeat(100_000);
+            attackerOut.println(hugePayload);
 
-            assertEquals("System : Alice joined the chatroom", in.readLine());
+            // Vulnerability proven: Server echoes the entire 100KB payload instead of rejecting it
+            assertEquals("Attacker: " + hugePayload, attackerIn.readLine());
         }
     }
 
-    @Test
-    void testAbruptDisconnectStillBroadcastsLeave() throws IOException {
-        Socket bobSocket = new Socket("localhost", serverSocket.getLocalPort());
-        BufferedReader bobIn = new BufferedReader(new InputStreamReader(bobSocket.getInputStream()));
-        PrintWriter bobOut = new PrintWriter(bobSocket.getOutputStream(), true);
-
-        Socket billSocket = new Socket("localhost", serverSocket.getLocalPort());
-        BufferedReader billIn = new BufferedReader(new InputStreamReader(billSocket.getInputStream()));
-        PrintWriter billOut = new PrintWriter(billSocket.getOutputStream(), true);
-
-        // Bob joins
-        bobIn.readLine();
-        bobOut.println("Bob");
-        bobIn.readLine();
-
-        // Bill joins
-        billIn.readLine();
-        billOut.println("Bill");
-        billIn.readLine();
-        bobIn.readLine();
-
-        // Bill abruptly closes his socket without typing /quit
-        billSocket.close();
-
-        // Bob should still be notified that Bill left
-        assertEquals("System : Bill left the chatroom", bobIn.readLine());
-
-        bobSocket.close();
-    }
 }

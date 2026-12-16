@@ -6,6 +6,10 @@ public class QuitCommand implements Command {
     @Override
     public void execute(ClientHandler clientHandler, String[] args) {
         clientHandler.onMessageReceived("System","Goodbye!");
-        clientHandler.stop();
+        try {
+            clientHandler.stop();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }
