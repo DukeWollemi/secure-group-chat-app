@@ -24,24 +24,21 @@ public class ClientHandler implements MessageListener, Runnable {
 
     @Override
     public void run() {
-       try {
-           in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-           out = new PrintWriter(socket.getOutputStream(), true);
+        try {
+            in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            out = new PrintWriter(socket.getOutputStream(), true);
 
-           promptForName();
-           if (username != null) {
-               chatRoom.join(this, username);
-               readLoop();
-           }
-       } catch (IOException e) {
-           e.printStackTrace();
-       } finally {
-           try {
-               disconnect();
-           } catch (IOException e) {
-               throw new RuntimeException(e);
-           }
-       }
+            if (promptForName()) {
+                socket.setSoTimeout(10 * 60 * 1000);
+                readLoop();
+            }
+        } catch (IOException e) {
+            if (running) {
+                e.printStackTrace();
+            }
+        } finally {
+            disconnect();
+        }
     }
 
     // synchronized: out.println(message)
@@ -53,16 +50,26 @@ public class ClientHandler implements MessageListener, Runnable {
     }
 
     // sends "Enter your name:", read line, validates, retry
-    private void promptForName() throws IOException {
+    private boolean promptForName() throws IOException {
         while (true) {
             out.println("Enter your name: ");
             String input = in.readLine();
 
-            if (input == null || input.isEmpty()) {
+            if (input == null) {
+                return false; // Client disconnected
+            }
+
+            input = input.trim();
+            if (input.isEmpty()) {
                 continue;
             }
-            username = input;
-            break;
+
+            if (chatRoom.join(this, input)) {
+                this.username = input;
+                return true;
+            } else {
+                out.println("Name '" + input + "' is already taken. Please choose another.");
+            }
         }
     }
 
@@ -72,8 +79,12 @@ public class ClientHandler implements MessageListener, Runnable {
        while (running && (line = in.readLine()) != null) {
            if(line.startsWith("/")) {
               String[] p = line.substring(1).trim().split("\\s+");
-              String name = p.length > 0 ? p[0] : "";
-              String[] args = Arrays.copyOfRange(p, 1, p.length);
+              String name;
+               if (p.length > 0)
+                   name = p[0];
+               else
+                   name = "";
+               String[] args = Arrays.copyOfRange(p, 1, p.length);
               commandRegistry.executeCommand(name, this, args);
            } else {
                chatRoom.broadcast(username, line);
@@ -81,23 +92,16 @@ public class ClientHandler implements MessageListener, Runnable {
        }
     }
 
-    // "/quit" or other command -> handle; else room.broadcast(username, line)
-    /*private void handleLine(String line) {
-        if (line.equals("/quit")) {
-            disconnect();
-        } else {
-            chatRoom.broadcast(username, line);
-        }
-    }*/
-
-    public void stop() {
+    public void stop() throws IOException {
         running = false;
+        disconnect();
     }
 
     // room.leave(username), broadcast "X left", close socket (in finally)
-    public void disconnect() throws IOException {
+    public synchronized void disconnect() {
         if (username != null) {
             chatRoom.leave(this, username);
+            username = null;
         }
         try {
             if (socket != null && !socket.isClosed()) {
