@@ -34,7 +34,7 @@ public class SecureConnectionFactory implements ConnectionFactory {
 
             //Following it will open the server keystore file which contains the server's private key
             //and certificate
-            try(FileInputStream file = new FileInputStream("certificates/server-keystore.p12")){
+            try(FileInputStream file = new FileInputStream("src/main/java/certificates/server-keystore.p12")){
                 //We load the keystore with the password given
                 keyStore.load(file, password.toCharArray());
             }
@@ -74,7 +74,7 @@ public class SecureConnectionFactory implements ConnectionFactory {
             KeyStore trustStore = KeyStore.getInstance("PKCS12");
 
             //Opening the truststore which contains the trusted server certificate
-            try(FileInputStream file = new FileInputStream("certificates/client-truststore.p12")){
+            try(FileInputStream file = new FileInputStream("src/main/java/certificates/client-truststore.p12")){
                 //Truststore loads with the given password
                 trustStore.load(file, password.toCharArray());
             }
