@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ChatServer {
     private static final int MAX_TOTAL_CONNECTIONS = 100;
     private static final int MAX_CONNECTIONS_PER_IP = 10;
-    private static final int READ_TIMEOUT_MS = 15_000;
+    private static final int READ_TIMEOUT_MS = 30_000;
 
     //Variables that will be needed
     private final ConnectionFactory factory;
@@ -35,9 +35,9 @@ public class ChatServer {
     }
 
     //The server starts and accepts the connections
-    public void start(int port){
+    public void start(String host, int port){
         try{
-            serverSocket = factory.createServerSocket(port);
+            serverSocket = factory.createServerSocket(host, port);
             running = true;
 
             System.out.println("Chat server started on the port " + port);
@@ -50,14 +50,16 @@ public class ChatServer {
 
                 // Reject if this IP already has to many open connections.
                 AtomicInteger ipCount = ipConnections.computeIfAbsent(clientIp, k -> new AtomicInteger(0));
-                if (ipCount.incrementAndGet() > MAX_CONNECTIONS_PER_IP){
+                if (ipCount.incrementAndGet() > MAX_CONNECTIONS_PER_IP) {
+                    releaseIpCount(clientIp, ipCount); // Decrement before rejecting
                     System.out.println("Too many connections from " + clientIp);
                     closeQuietly(clientSocket);
                     continue;
                 }
 
                 // Reject if the server has hit it's global connection cap
-                if (!connectionLimiter.tryAcquire()){
+                if (!connectionLimiter.tryAcquire()) {
+                    releaseIpCount(clientIp, ipCount); // Decrement before rejecting
                     System.out.println("Too many connections");
                     closeQuietly(clientSocket);
                     continue;
@@ -103,6 +105,12 @@ public class ChatServer {
             }
         } catch (IOException e){
             System.out.println("Error closing the client socket: " + e.getMessage());
+        }
+    }
+
+    private void releaseIpCount(InetAddress clientIp, AtomicInteger ipCount) {
+        if (ipCount.decrementAndGet() <= 0) {
+            ipConnections.remove(clientIp, ipCount);
         }
     }
 
